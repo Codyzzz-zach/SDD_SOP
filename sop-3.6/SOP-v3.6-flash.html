@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOP v3.6‑flash：AI Coding 下的“1 大 2 小”跨仓优化快速流</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: 'default',
+        securityLevel: 'loose',
+        flowchart: { htmlLabels: true, useMaxWidth: true },
+        sequence: { useMaxWidth: true }
+      });
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --text: #243447;
+      --muted: #5b6b7b;
+      --line: #e4e8ee;
+      --accent: #42b983;
+      --code-bg: #282c34;
+      --code-text: #abb2bf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.7;
+      color: var(--text);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px;
+      background: var(--bg);
+    }
+    .container {
+      background: var(--panel);
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1, h2, h3, h4 {
+      color: #23364a;
+      margin-top: 1.5em;
+    }
+    h1 {
+      margin-top: 0;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 12px;
+      line-height: 1.3;
+    }
+    h2 {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 6px;
+    }
+    p, li { color: var(--text); }
+    blockquote {
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      color: var(--muted);
+      background: #f3fdf8;
+      margin: 16px 0 0;
+      border-radius: 6px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 14px;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+    p > code, li > code, td > code {
+      background: #f1f3f5;
+      color: #d63384;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      display: block;
+      overflow-x: auto;
+    }
+    th, td {
+      border: 1px solid #dfe2e5;
+      padding: 10px 14px;
+      text-align: left;
+      vertical-align: top;
+      min-width: 120px;
+    }
+    th { background: #f6f8fa; }
+    .mermaid-container {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .mermaid { min-width: 720px; }
+    .note {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .container { padding: 20px; }
+      .mermaid { min-width: 640px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SOP v3.6‑flash：AI Coding 下的“1 大 2 小”跨仓优化快速流</h1>
+
+    <blockquote>
+      <p>适用于已有系统上的中等强度跨仓优化与功能演进（接口扩展、体验优化、关键路径调整），在不重塑架构的前提下，用尽量小的流程成本换取稳定的结果与可复用的知识。</p>
+    </blockquote>
+
+    <h2>0. 核心哲学与适用边界</h2>
+
+    <h3>0.1 核心哲学</h3>
+    <ul>
+      <li>小工作区（各自 repo 内的 OpenSpec）维护代码级事实（What），保证行为规格与代码原子绑定。</li>
+      <li>大工作区（workspace‑root/coordination）沉淀跨仓 intent、API 契约与经验决策（Why &amp; How），避免每次从零聊天拆需求。</li>
+      <li>对已有系统做优化时，默认尊重既有架构，只在必要范围内局部调整。</li>
+    </ul>
+
+    <h3>0.2 适用 / 不适用</h3>
+    <table>
+      <thead>
+        <tr><th>类型</th><th>是否适用 3.6‑flash</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>已有系统的跨仓功能优化</td>
+          <td>适用</td>
+          <td>例如接口字段扩展、前后端共同调整某条业务路径。</td>
+        </tr>
+        <tr>
+          <td>仅前端或仅后端的小改动</td>
+          <td>部分适用</td>
+          <td>可只用仓内 M 级流程，不必动大工作区。</td>
+        </tr>
+        <tr>
+          <td>从 0 搭新系统 / 新服务</td>
+          <td>不适用</td>
+          <td>应使用 3.6‑pro 流程，先搭好系统级轨道。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>1. 工作区结构与角色</h2>
+
+    <h3>1.1 物理结构</h3>
+    <div class="mermaid-container">
+      <div class="mermaid">
+flowchart TD
+  subgraph BIG[大工作区（workspace-root / coordination）]
+    C1[changes/ 协调单]
+    C2[architecture-decisions/（ADR）]
+    C3[training-assets/ 经验]
+  end
+
+  subgraph FEW[前端小工作区（frontend-repo）]
+    F1[Frontend Code]
+    F2[openspec/specs/]
+    F3[openspec/changes/]
+  end
+
+  subgraph BEW[后端小工作区（backend-repo）]
+    B1[Backend Code]
+    B2[openspec/specs/]
+    B3[openspec/changes/]
+  end
+
+  C1 -. 引用 API 契约与边界 .-> F3
+  C1 -. 引用 API 契约与边界 .-> B3
+  O((Owner)) --> BIG
+  BF((Builder 前端)) --> FEW
+  BB((Builder 后端)) --> BEW
+      </div>
+    </div>
+
+<pre><code>workspace-root/                   &lt;-- 大工作区（统筹区，Claude 驻场）
+  coordination/
+    changes/                      &lt;-- 跨仓变更协调单：intent + API 契约
+    architecture-decisions/       &lt;-- ADR：重要架构决策与代价记录
+    training-assets/              &lt;-- 经验资产：联调坑、业务样例、AI 提示等
+    repo-map.md                   &lt;-- （可选）多仓结构与职责说明
+    domain-glossary.md            &lt;-- （可选）业务术语与状态词典
+
+  frontend-repo/                  &lt;-- 小工作区 A：前端代码仓（Codex 驻场）
+    .git/
+    openspec/
+      project.md
+      specs/                      &lt;-- 前端当前行为的 source of truth
+      changes/                    &lt;-- 前端拟议变更（tasks + delta specs）
+
+  backend-repo/                   &lt;-- 小工作区 B：后端代码仓（Codex 驻场）
+    .git/
+    openspec/
+      project.md
+      specs/                      &lt;-- 后端当前行为的 source of truth
+      changes/                    &lt;-- 后端拟议变更（tasks + delta specs）</code></pre>
+
+    <h3>1.2 角色与窗口</h3>
+    <table>
+      <thead>
+        <tr><th>角色</th><th>所在工作区</th><th>工具</th><th>职责</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Owner</td>
+          <td>大工作区</td>
+          <td>Claude Code</td>
+          <td>定义目标、边界、验收；维护协调单与例外；决定是否升级为 3.6‑pro。</td>
+        </tr>
+        <tr>
+          <td>Builder（前端）</td>
+          <td>前端小工作区</td>
+          <td>Codex / 其它 Code Agent</td>
+          <td>按 tasks 实现前端代码与测试。</td>
+        </tr>
+        <tr>
+          <td>Builder（后端）</td>
+          <td>后端小工作区</td>
+          <td>Codex / 其它 Code Agent</td>
+          <td>按 tasks 实现后端代码与测试。</td>
+        </tr>
+        <tr>
+          <td>Reviewer</td>
+          <td>小工作区 / 大工作区</td>
+          <td>任意 Agent</td>
+          <td>根据等级做 Intent / Code / Spec Review。</td>
+        </tr>
+        <tr>
+          <td>Spec Agent</td>
+          <td>前/后端小工作区</td>
+          <td>任意 Agent</td>
+          <td>执行 verify / sync / archive，维护各自 specs。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <blockquote>
+      <p><strong>隔离原则</strong>：小工作区 specs 只写行为事实；大工作区 coordination 只写 intent / 契约 / 决策 / 经验，两者通过文件引用连接，不互相复制。</p>
+    </blockquote>
+
+    <h2>2. 变更分级与 3.6‑flash 使用条件</h2>
+
+    <h3>2.1 判定流</h3>
+    <div class="mermaid-container">
+      <div class="mermaid">
+flowchart TD
+  Start([收到变更需求]) --> C1{线上故障或阻断性问题？}
+  C1 -- 是 --> H[Hotfix：先修再补，复盘视影响面决定]
+  C1 -- 否 --> C2{涉及安全 / 权限 / 数据迁移 / 跨模块状态？}
+  C2 -- 是 --> L[L 级：高风险跨仓]
+  C2 -- 否 --> C3{涉及跨仓接口或数据语义？}
+  C3 -- 是 --> L2[L 级：跨仓接口 / 语义]
+  C3 -- 否 --> C4{纯文案 / 日志 / 小样式且无行为变化？}
+  C4 -- 是 --> S[S 级：直接改代码 + 说明影响面]
+  C4 -- 否 --> M[M 级：默认]
+      </div>
+    </div>
+
+    <h3>2.2 何时用 3.6‑flash</h3>
+    <table>
+      <thead>
+        <tr><th>等级</th><th>是否建议用 3.6‑flash</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>S</td>
+          <td>否</td>
+          <td>直接改、写好 commit message 即可。</td>
+        </tr>
+        <tr>
+          <td>M（单仓）</td>
+          <td>可选</td>
+          <td>只在小工作区建 change 即可，视复杂度决定是否建协调单。</td>
+        </tr>
+        <tr>
+          <td>M（跨仓）</td>
+          <td>是</td>
+          <td>用精简协调单 + 契约，避免来回误解。</td>
+        </tr>
+        <tr>
+          <td>L</td>
+          <td>必须</td>
+          <td>完整走 3.6‑flash 四阶段，只是不做系统级重构（那是 3.6‑pro）。</td>
+        </tr>
+        <tr>
+          <td>Hotfix</td>
+          <td>视影响面</td>
+          <td>先救火；事后补账时可以参考 3.6‑flash 的协调单和经验沉淀步骤。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. 标准工作流：跨仓优化四阶段</h2>
+
+    <div class="mermaid-container">
+      <div class="mermaid">
+sequenceDiagram
+  participant Owner as Owner
+  participant Claude as 大工作区(Claude)
+  participant FE as 前端小工作区(Codex)
+  participant BE as 后端小工作区(Codex)
+
+  rect rgb(240, 248, 255)
+    Note over Owner,BE: 阶段一：大工作区拆解与派发
+    Owner->>Claude: 描述需求（Why / Non-goals / 粗略影响面）
+    Claude-->>Owner: 读取现有 specs + code，生成精简协调单
+    Owner->>Claude: 校对边界与验收
+    Claude-->>Owner: 生成前后端初始化命令（handoff.md）
+  end
+
+  rect rgb(245, 255, 250)
+    Note over Owner,BE: 阶段二：小工作区并发实现
+    Owner->>FE: 粘贴初始化命令
+    Owner->>BE: 粘贴初始化命令
+    FE->>FE: Baseline Refresh（openspec list / status）
+    BE->>BE: Baseline Refresh（openspec list / status）
+    FE->>FE: 读取 handoff + 契约，拆 tasks、写 delta spec 并编码
+    BE->>BE: 读取 handoff + 契约，拆 tasks、写 delta spec 并编码
+  end
+
+  rect rgb(255, 250, 240)
+    Note over FE,BE: 阶段三：小工作区验证与归档
+    FE->>FE: 测试通过 → verify → sync → archive → commit
+    BE->>BE: 测试通过 → verify → sync → archive → commit
+  end
+
+  rect rgb(253, 245, 230)
+    Note over Owner,Claude: 阶段四：大工作区复盘与知识沉淀
+    Owner->>Claude: 查看前后端最后一次提交与 specs diff
+    Claude-->>Owner: 提炼 ADR / lessons，更新协调单为 Closed
+  end
+      </div>
+    </div>
+
+    <h3>3.1 阶段一：大工作区拆解与派发（轻量版）</h3>
+    <ul>
+      <li>在 <code>workspace-root/</code> 唤醒 Claude，输入需求，要求它只写与这次变更相关的 intent / 契约，不写长篇 PRD。</li>
+      <li>在 <code>coordination/changes/&lt;change-name&gt;.md</code> 中生成精简协调单：Meta、Proposal、API 契约、前后端边界、Progress。</li>
+      <li>Owner 只校对“边界 &amp; 验收”，不在此阶段讨论具体实现细节。</li>
+      <li>让 Claude 输出前后端初始化命令（含 <code>handoff.md</code> 内容），方便在小工作区直接粘贴执行。</li>
+    </ul>
+
+    <h3>3.2 阶段二：小工作区并发实现</h3>
+
+    <h4>3.2.1 Baseline Refresh（编码前必做）</h4>
+<pre><code>openspec list --json
+openspec status --change "&lt;change-name&gt;" --json</code></pre>
+    <p>检查：是否有相关 change 正在进行或已归档；当前 living specs 是否与协调单假设一致。</p>
+
+    <h4>3.2.2 依据 handoff 与契约拆解 tasks</h4>
+    <ul>
+      <li>Codex 读取 <code>handoff.md</code> 与 coordination 契约，只在本仓范围内拆解 <code>proposal/tasks/delta spec</code>。</li>
+      <li>每个 task 控制在 30–90 分钟可完成、触达文件不超过 3–5 个。</li>
+      <li>使用 <code>openspec apply</code> 或等效流程按 task 实现，并同步补测试。</li>
+    </ul>
+
+    <h3>3.3 阶段三：验证与归档</h3>
+    <ul>
+      <li>运行测试，确保行为符合 <code>delta spec</code>。</li>
+      <li>执行 <code>openspec verify</code> → <code>sync</code> → <code>archive</code>。</li>
+      <li>执行 <code>git commit</code>，保证代码与 specs 同一 commit。</li>
+    </ul>
+
+    <h3>3.4 阶段四：复盘与经验沉淀</h3>
+    <ul>
+      <li>在大工作区让 Claude 查看对应 change 的前后端提交与 specs diff。</li>
+      <li>只提炼：是否有临时妥协、值得记录的坑点。</li>
+      <li>必要时更新 ADR、training-assets 与 domain-glossary，并将协调单标记为 Closed。</li>
+    </ul>
+
+    <h2>4. 行为规则：Builder / Reviewer / Spec Agent</h2>
+
+    <h3>4.1 Builder Agent 必须 / 不得</h3>
+    <p><strong>必须</strong>：</p>
+    <ul>
+      <li>每次编码前执行 Baseline Refresh。</li>
+      <li>仅按本仓职责实现变更，不在本仓重写对端逻辑。</li>
+      <li>严格按 <code>tasks.md</code> 推进，完成后打勾并记录验证方式。</li>
+      <li>对任何行为变化补测试，无法补测试时写明原因。</li>
+      <li>发现契约不可实现时立即暂停，并在协调单中写清原因，等待在大工作区调整契约。</li>
+    </ul>
+    <p><strong>不得</strong>：</p>
+    <ul>
+      <li>跳过 tasks 直接大面积改动或重构。</li>
+      <li>在本仓擅自修改跨仓 API 契约。</li>
+      <li>在实现会话中擅自执行 archive。</li>
+      <li>用主观总结替代真实测试输出或日志。</li>
+    </ul>
+
+    <h3>4.2 Reviewer / Spec Agent（Flash 版）</h3>
+    <ul>
+      <li>M 级跨仓：至少一次 Intent / Spec 一致性检查（可以由 Owner + Agent 文本 Review 完成）。</li>
+      <li>L 级跨仓：需要 Intent / Code / Spec Consistency Review；Spec Agent 独立会话执行 verify / sync / archive，Owner 过目 living spec diff。</li>
+    </ul>
+
+    <h2>5. 完成定义（Done of 3.6‑flash）</h2>
+    <ul>
+      <li>L 级跨仓：协调单 Closed；前后端 change 均已 verify / sync / archive；需要的 ADR / lessons 已补齐。</li>
+      <li>M 级跨仓：协调单记录了本次 intent 与契约；参与仓库的 change 已归档；必要经验已写入 training-assets。</li>
+      <li>M 级单仓：本仓 change 已完成最小 <code>proposal/tasks/delta spec</code>，通过验证并归档；视价值决定是否在大工作区补经验。</li>
+    </ul>
+
+    <h2>6. 与 3.6‑pro 的关系</h2>
+    <p>3.6‑pro 负责为新项目搭建系统级轨道（system-overview、environment-matrix、早期 ADR 等），3.6‑flash 则负责在已有轨道上以更小流程成本做中等强度的跨仓优化与演进。</p>
+  </div>
+</body>
+</html>

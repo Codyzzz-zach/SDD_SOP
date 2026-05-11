@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOP v3.5：AI Coding 下的“1 大 2 小”多工作区协同流程</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: 'default',
+        securityLevel: 'loose',
+        flowchart: { htmlLabels: true, useMaxWidth: true },
+        sequence: { useMaxWidth: true }
+      });
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --text: #243447;
+      --muted: #5b6b7b;
+      --line: #e4e8ee;
+      --accent: #42b983;
+      --code-bg: #282c34;
+      --code-text: #abb2bf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.7;
+      color: var(--text);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px;
+      background: var(--bg);
+    }
+    .container {
+      background: var(--panel);
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1, h2, h3, h4 {
+      color: #23364a;
+      margin-top: 1.5em;
+    }
+    h1 {
+      margin-top: 0;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 12px;
+      line-height: 1.3;
+    }
+    h2 {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 6px;
+    }
+    p, li { color: var(--text); }
+    blockquote {
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      color: var(--muted);
+      background: #f3fdf8;
+      margin: 16px 0 0;
+      border-radius: 6px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 14px;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+    p > code, li > code, td > code {
+      background: #f1f3f5;
+      color: #d63384;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      display: block;
+      overflow-x: auto;
+    }
+    th, td {
+      border: 1px solid #dfe2e5;
+      padding: 10px 14px;
+      text-align: left;
+      vertical-align: top;
+      min-width: 120px;
+    }
+    th { background: #f6f8fa; }
+    .mermaid-container {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .mermaid { min-width: 720px; }
+    .note {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .container { padding: 20px; }
+      .mermaid { min-width: 640px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SOP v3.5：AI Coding 下的“1 大 2 小”多工作区协同流程</h1>
+
+    <blockquote>
+      <p>基于 v3.4 热更新，补回两项关键防护机制：Baseline Refresh 与 Builder Agent 行为规则。</p>
+    </blockquote>
+
+    <h2>0. 工作区与角色总览</h2>
+
+    <h3>0.1 物理结构与架构图</h3>
+
+    <div class="mermaid-container">
+      <div class="mermaid">
+flowchart TD
+  subgraph BIG[大工作区（统筹区 / Claude 驻场）]
+    C1[coordination/changes/]
+    C2[architecture-decisions/]
+    C3[training-assets/]
+  end
+
+  subgraph FEW[前端小工作区（Frontend / Codex 驻场）]
+    F1[Frontend Code]
+    F2[openspec/specs/]
+    F3[openspec/changes/]
+  end
+
+  subgraph BEW[后端小工作区（Backend / Codex 驻场）]
+    B1[Backend Code]
+    B2[openspec/specs/]
+    B3[openspec/changes/]
+  end
+
+  C1 -. 引用 API 契约与边界 .-> F3
+  C1 -. 引用 API 契约与边界 .-> B3
+  O((Owner)) --> BIG
+  BF((Builder 前端)) --> FEW
+  BB((Builder 后端)) --> BEW
+      </div>
+    </div>
+
+<pre><code>workspace-root/                   &lt;-- 大工作区（统筹区，Claude 驻场）
+  coordination/
+    changes/                      &lt;-- 跨仓变更协调单：intent + API 契约
+    architecture-decisions/       &lt;-- ADR：架构决策与代价记录
+    training-assets/              &lt;-- 经验资产：联调坑、业务样例、AI 提示等
+
+  frontend-repo/                  &lt;-- 小工作区 A：前端代码仓（Codex 驻场）
+    .git/
+    openspec/
+      project.md
+      specs/                      &lt;-- 前端当前行为的 source of truth
+      changes/                    &lt;-- 前端拟议变更（tasks + delta specs）
+
+  backend-repo/                   &lt;-- 小工作区 B：后端代码仓（Codex 驻场）
+    .git/
+    openspec/
+      project.md
+      specs/                      &lt;-- 后端当前行为的 source of truth
+      changes/                    &lt;-- 后端拟议变更（tasks + delta specs）
+
+  workspace-root.code-workspace   &lt;-- VS Code / Cursor / Claude Code 工程入口</code></pre>
+
+    <h3>0.2 角色与窗口</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>角色</th>
+          <th>所在工作区</th>
+          <th>主要使用工具</th>
+          <th>职责</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Owner</td>
+          <td>大工作区</td>
+          <td>Claude Code</td>
+          <td>定义目标、边界、验收标准，主导协调单与 ADR。</td>
+        </tr>
+        <tr>
+          <td>Builder（前端）</td>
+          <td>前端小工作区</td>
+          <td>Codex / 其它 Code Agent</td>
+          <td>按 tasks 实现前端代码与测试。</td>
+        </tr>
+        <tr>
+          <td>Builder（后端）</td>
+          <td>后端小工作区</td>
+          <td>Codex / 其它 Code Agent</td>
+          <td>按 tasks 实现后端代码与测试。</td>
+        </tr>
+        <tr>
+          <td>Reviewer</td>
+          <td>两侧小工作区 / 大工作区</td>
+          <td>任意 Agent</td>
+          <td>做 Intent / Code / Spec Review（根据等级选择）。</td>
+        </tr>
+        <tr>
+          <td>Spec Agent</td>
+          <td>前/后端小工作区</td>
+          <td>任意 Agent</td>
+          <td>执行 verify / sync / archive，维护各自 living specs。</td>
+        </tr>
+      </tbody>
+    </table>
+    <blockquote>
+      <p><strong>最重要的隔离</strong>：小工作区的 specs 只描述代码级行为事实；大工作区的 coordination 只描述业务 intent、API 契约和架构决策。两者通过文件引用连接，不互相复制。</p>
+    </blockquote>
+
+    <h2>1. 变更分级</h2>
+    <p>变更分级沿用 v3.3 / v3.4 的判定规则，只调整“在哪一层产物”上体现强度。</p>
+
+    <h3>1.1 判定规则流</h3>
+
+    <div class="mermaid-container">
+      <div class="mermaid">
+flowchart TD
+  Start([收到变更需求]) --> Cond1{线上故障或阻断性问题？}
+  Cond1 -- 是 --> Hotfix[Hotfix：先修再补，复盘视影响面决定]
+  Cond1 -- 否 --> Cond2{涉及安全 / 跨仓 / 跨模块状态？}
+  Cond2 -- 是 --> L_Level[L 级：必须用大工作区协调，建立跨仓契约]
+  Cond2 -- 否 --> Cond3{纯文案 / 日志 / 小样式且无行为变化？}
+  Cond3 -- 是 --> S_Level[S 级：不动大工作区，甚至可不建 change]
+  Cond3 -- 否 --> M_Level[M 级：默认级别，单仓时可不动大工作区]
+      </div>
+    </div>
+
+    <h3>1.2 不同等级的多工作区策略</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>等级</th>
+          <th>是否用到大工作区</th>
+          <th>是否需要跨仓协调单</th>
+          <th>小工作区 OpenSpec 强度</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>S</td>
+          <td>否，可不动大工作区</td>
+          <td>否</td>
+          <td>可不建 change，直接改代码 + 说明影响面。</td>
+        </tr>
+        <tr>
+          <td>M</td>
+          <td>可选，仅单仓时可不动</td>
+          <td>否（单仓）</td>
+          <td>建立 change，最小 <code>proposal / tasks / delta spec</code>。</td>
+        </tr>
+        <tr>
+          <td>L</td>
+          <td>必须</td>
+          <td>必须</td>
+          <td>前后端建立同名 change，并引用 coordination 契约。</td>
+        </tr>
+        <tr>
+          <td>Hotfix</td>
+          <td>完成后必须复盘</td>
+          <td>视影响面决定</td>
+          <td>小工作区先修再补最小 change + 回写 specs。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. 标准目录规范</h2>
+
+    <h3>2.1 coordination/changes/ 协调单</h3>
+    <p><code>coordination/changes/&lt;change-name&gt;.md</code> 是整个流程的总领工单，用于串联多工作区：</p>
+<pre><code># Change: &lt;change-name&gt;
+
+## 0. Meta
+- Owner: &lt;name&gt;
+- Level: S / M / L / Hotfix
+- Status: Draft / In Progress / Closed
+- Linked Frontend Change: frontend-repo/openspec/changes/&lt;change-name&gt;/
+- Linked Backend Change: backend-repo/openspec/changes/&lt;change-name&gt;/
+
+## 1. Proposal (Why)
+- 背景：
+- 问题：
+- 目标：
+- 非目标：
+- 业务验收标准：
+
+## 2. API Interface Contract (What over the wire)
+endpoints:
+  - name: getUserProfile
+    method: GET
+    path: /api/v1/users/{id}
+    # ... (省略具体 YAML) ...
+
+## 3. Frontend / Backend Boundary
+- 前端负责：
+- 后端负责：
+- 兼容性约束：
+- 回滚策略：
+
+## 4. Progress (只写事实，不写情绪)
+- [ ] Backend contract ready
+- [ ] Frontend tasks ready
+- [ ] Integration test passed
+- [ ] Frontend archived
+- [ ] Backend archived
+- [ ] Change closed</code></pre>
+    <blockquote>
+      <p>注意：这份协调单 <strong>只存在于大工作区</strong>，小工作区不得复制粘贴其中的业务背景，只通过链接来引用其中的 API 契约与边界描述。</p>
+    </blockquote>
+
+    <h3>2.2 architecture-decisions / ADR</h3>
+    <p>当某次变更引入架构层面对未来有影响的决策时，在此记录 ADR。</p>
+
+    <h3>2.3 training-assets/</h3>
+    <p>用于沉淀“给下一次 AI / 人类看一眼就能绕坑”的内容：常见联调坑点、典型业务场景 walkthrough、高价值 prompt 模板。</p>
+
+    <h2>3. L 级跨仓变更：端到端工作流</h2>
+    <p>以下是你日常最难的场景，也是本 SOP 的主战场：前后端都要改、且要一起上线。</p>
+
+    <div class="mermaid-container">
+      <div class="mermaid">
+sequenceDiagram
+  participant Owner as Owner
+  participant Claude as 大工作区(Claude)
+  participant FE as 前端小工作区(Codex / Spec Agent)
+  participant BE as 后端小工作区(Codex / Spec Agent)
+
+  rect rgb(240, 248, 255)
+    Note over Owner,BE: 阶段一：大工作区拆解与派发
+    Owner->>Claude: 输入原始需求
+    Claude-->>Owner: 生成 coordination 协调单（Proposal / API 契约 / 边界）
+    Owner->>Claude: 调整边界与验收标准
+    Claude-->>Owner: 生成前后端初始化命令（handoff.md）
+  end
+
+  rect rgb(245, 255, 250)
+    Note over Owner,BE: 阶段二：小工作区并发实现
+    Owner->>FE: 执行初始化命令
+    Owner->>BE: 执行初始化命令
+    FE->>FE: Baseline Refresh（openspec list / status）
+    BE->>BE: Baseline Refresh（openspec list / status）
+    FE->>FE: 读取契约，拆解 tasks，编写 delta spec 并编码
+    BE->>BE: 读取契约，拆解 tasks，编写 delta spec 并编码
+  end
+
+  rect rgb(255, 250, 240)
+    Note over FE,BE: 阶段三：小工作区验证与归档
+    FE->>FE: 测试通过 → verify → sync → archive → commit
+    BE->>BE: 测试通过 → verify → sync → archive → commit
+  end
+
+  rect rgb(253, 245, 230)
+    Note over Owner,Claude: 阶段四：大工作区复盘与知识沉淀
+    Owner->>Claude: 审视最后提交记录（git log）
+    Claude-->>Owner: 记录 ADR 与 training-assets 坑点
+    Owner->>Claude: 更新并 Closed 协调单
+  end
+      </div>
+    </div>
+    <div class="note">微调说明：我把 Mermaid 图中的部分 HTML 换行标签改成了更稳的纯文本写法，并固定了 Mermaid 版本，以降低不同浏览器环境下的渲染风险。</div>
+
+    <h3>3.1 阶段一：大工作区拆解与派发</h3>
+    <p><strong>执行者</strong>：Owner + Claude Code</p>
+    <ul>
+      <li>在 <code>workspace-root/</code> 唤醒 Claude，输入原始需求。</li>
+      <li>Claude 分析影响面，生成 <code>coordination/changes/&lt;change-name&gt;.md</code>（Proposal、契约、边界）。</li>
+      <li>Owner 调整“边界”和“验收”，要求 Claude 生成<strong>前后端初始化命令</strong>。</li>
+    </ul>
+
+    <h3>3.2 阶段二：小工作区并发实现</h3>
+    <p><strong>执行者</strong>：Codex 前端 / Codex 后端</p>
+
+    <h4>3.2.1 Baseline Refresh（编码前必做）</h4>
+    <p>在每个小工作区开始编码之前，必须刷新当前事实：</p>
+<pre><code>openspec list --json
+openspec status --change "&lt;change&gt;" --json</code></pre>
+    <blockquote>
+      <p><strong>为什么必须</strong>：防止 AI 从过时的上下文出发，导致实现与当前系统事实不一致。</p>
+    </blockquote>
+
+    <h4>3.2.2 按指引执行</h4>
+    <ul>
+      <li>运行初始化命令，建立 <code>handoff.md</code>。</li>
+      <li>Codex 读取 <code>handoff.md</code>，基于大工作区契约生成本仓 <code>proposal.md</code>、<code>tasks.md</code> 和 <code>delta spec</code>。</li>
+      <li>使用 <code>openspec apply</code> 或等效流程实现并补测试。</li>
+    </ul>
+
+    <h4>3.2.3 Builder Agent 行为规则</h4>
+    <p>Builder Agent <strong>必须</strong>：</p>
+    <ul>
+      <li>使用 <code>openspec apply</code> 并读取 contextFiles。</li>
+      <li>按 tasks 逐项实现，完成后打钩。</li>
+      <li>行为变化同步补测试。遇到设计不成立必须暂停。</li>
+    </ul>
+    <p>Builder Agent <strong>不得</strong>：</p>
+    <ul>
+      <li>跳过 tasks 盲目改代码、混入无关重构、自己执行 archive。</li>
+      <li>擅自漂移契约（必须暂停回大工作区修改）。</li>
+    </ul>
+
+    <h3>3.3 阶段三：小工作区验证与归档</h3>
+    <p><strong>执行者</strong>：Codex + Spec Agent 视角</p>
+    <ul>
+      <li>运行测试确保符合 <code>delta spec</code>。</li>
+      <li>执行 <code>openspec verify</code>、<code>sync</code> 和 <code>archive</code> 合并规范。</li>
+      <li><code>git commit</code>。</li>
+    </ul>
+
+    <h3>3.4 阶段四：大工作区复盘与知识沉淀</h3>
+    <p><strong>执行者</strong>：Owner + Claude Code</p>
+    <ul>
+      <li>回到大工作区，Claude 审视最后一次提交。</li>
+      <li>输出 ADR 架构决策或 <code>training-assets</code> 坑点经验。</li>
+      <li>更新协调单状态为 <code>Closed</code>。</li>
+    </ul>
+
+    <h2>4. M 级、本地单仓变更的简化路径</h2>
+    <ol>
+      <li><strong>可跳过大工作区</strong>：Owner 直接在小工作区写最小 proposal。</li>
+      <li><strong>Baseline Refresh</strong>：编码前执行确认当前事实。</li>
+      <li>拆 tasks、实现、测试、verify / sync / archive。</li>
+      <li>视情况在阶段四大工作区复盘时补充 training-assets。</li>
+    </ol>
+
+    <h2>5. Hotfix 流程</h2>
+    <ol>
+      <li>故障发生时，直接在小工作区定位修复。</li>
+      <li>修复后立即补齐：回归测试、最小 proposal / tasks、delta spec。</li>
+      <li>verify / sync / archive 归档。</li>
+      <li>回到大工作区复盘，记录根因并写入 <code>training-assets/</code> 或 ADR。</li>
+    </ol>
+
+    <h2>6. 常见失败模式与防御动作</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>失败模式</th>
+          <th>典型症状</th>
+          <th>防御动作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>聊天工程</td>
+          <td>需求只存在于对话，不落地</td>
+          <td>必须先建 coordination / changes 或仓内 change。</td>
+        </tr>
+        <tr>
+          <td>小工作区越权设计</td>
+          <td>Codex 重写大段业务 Proposal</td>
+          <td><code>handoff.md</code> 明确禁止，发现就回到大工作区调整。</td>
+        </tr>
+        <tr>
+          <td>契约漂移</td>
+          <td>后端改了响应没更新契约</td>
+          <td>小工作区发现无法实现必须暂停，让大工作区更新。</td>
+        </tr>
+        <tr>
+          <td>Specs 臃肿</td>
+          <td>specs 里充斥业务叙事</td>
+          <td>只写行为与约束，故事背景移到大工作区。</td>
+        </tr>
+        <tr>
+          <td>从过期事实出发</td>
+          <td>AI 基于 outdated specs 实现</td>
+          <td>Baseline Refresh 作为编码前强制步骤。</td>
+        </tr>
+        <tr>
+          <td>Agent 越权行为</td>
+          <td>Builder 自己 archive 或重构</td>
+          <td>Builder Agent 行为规则明确 must / must not。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>7. 完成定义</h2>
+    <ul>
+      <li><strong>L 级</strong>：协调单 Closed，前后端归档与提交完毕，ADR / 经验已沉淀。</li>
+      <li><strong>M 级</strong>：小工作区 Intent Review 通过，Baseline 刷新过，实现测试归档完毕。</li>
+      <li><strong>Hotfix</strong>：故障恢复，小工作区补清账目，大工作区复盘完毕。</li>
+    </ul>
+
+    <h2>8. v3.5 相比 v3.4 的变化</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>变化</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Baseline Refresh</td>
+          <td>编码前强制刷新当前事实（<code>openspec list / status</code>），防过期语境。</td>
+        </tr>
+        <tr>
+          <td>Builder Agent 行为规则</td>
+          <td>明确 must / must not 约束。</td>
+        </tr>
+        <tr>
+          <td>新失败模式</td>
+          <td>增补“从过期事实出发”和“Agent 越权行为”。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AISDD-SOP 导航</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #607080;
+      --line: #d8e0e8;
+      --panel: #f7f9fb;
+      --accent: #176b87;
+      --bg: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      padding: 48px 24px 28px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #eef6f8 0%, #ffffff 100%);
+    }
+    .hero { max-width: 980px; margin: 0 auto; }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.08;
+    }
+    .lead { max-width: 760px; color: var(--muted); font-size: 18px; }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 24px 56px; }
+    h2 { margin: 38px 0 14px; font-size: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      background: var(--panel);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { color: var(--muted); font-size: 14px; }
+    a { color: var(--accent); text-decoration: none; font-weight: 650; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <h1>AISDD-SOP</h1>
+      <p class="lead">AI 辅助软件交付标准操作流程。基于 SpecKit 上游建基、OpenSpec 下游迭代、多工作区协同与质量门禁。</p>
+    </div>
+  </header>
+  <main>
+    <h2>快速入口</h2>
+    <div class="grid">
+      <article class="card">
+        <h3><a href="README.md">项目总览</a></h3>
+        <p>文档结构、版本选择、快速开始。</p>
+      </article>
+      <article class="card">
+        <h3><a href="adoption-guide.md">采纳指南</a></h3>
+        <p>版本选择、分阶段采纳、团队规模适配。</p>
+      </article>
+      <article class="card">
+        <h3><a href="role-playbook.md">角色手册</a></h3>
+        <p>PM / TL / Dev / QA 的职责、工作流与 AI 协作方式。</p>
+      </article>
+      <article class="card">
+        <h3><a href="templates.md">模板库</a></h3>
+        <p>需求、设计、审查、测试、回顾模板。</p>
+      </article>
+      <article class="card">
+        <h3><a href="version-evolution-experience.md">版本演进经验</a></h3>
+        <p>v2.1→v3.4 的关键决策、踩坑与教训。</p>
+      </article>
+    </div>
+
+    <h2>SOP 版本</h2>
+    <div class="grid">
+      <article class="card">
+        <h3><a href="sop-v3.5/SOP-v3.5.md">v3.5 完整版</a></h3>
+        <p>大型项目 / 高风险项目。最完整的检查点和文档要求。</p>
+      </article>
+      <article class="card">
+        <h3><a href="sop-3.6/SOP-v3.6-flash.md">v3.6 Flash</a></h3>
+        <p>快速迭代 / 小项目。精简流程，聚焦交付。</p>
+      </article>
+      <article class="card">
+        <h3><a href="sop-3.6/SOP-v3.6-pro.md">v3.6 Pro</a></h3>
+        <p>旧版双工具流程。保留用于对照 v3.61 的设计修正。</p>
+      </article>
+      <article class="card">
+        <h3><a href="sop-3.61/SOP-v3.61.md">v3.61</a></h3>
+        <p>跨仓/大项目局部建设。SpecKit 在大工作区写大文档，OpenSpec 在各仓写小文档。</p>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
